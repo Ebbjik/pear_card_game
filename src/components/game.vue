@@ -13,7 +13,7 @@
                     </div>
                     <div class="card-face back">
                         <!-- <img :src="card.image" alt="Card Back" class="card-back-img" /> -->
-                        <span>这是牌背</span>
+                        <span>{{ card.key }}</span>
                     </div>
                 </div>
             </div>
@@ -26,7 +26,7 @@
 import { onMounted, ref } from 'vue';
 
 const imageImports = import.meta.glob('@pic/*.webp', { eager: true });
-const images = Object.entries(imageImports).map(([key, mod]) => {
+const images = Object.entries(imageImports).slice(0, 10).map(([key, mod]) => {
     const imageName = key.split('/').pop().split('.')[0]; // 提取图片名称，去掉路径和扩展名
     return {
         id: imageName, // 使用图片名称作为 key
@@ -36,18 +36,19 @@ const images = Object.entries(imageImports).map(([key, mod]) => {
 
 const cards = ref([]);
 const flippedCards = ref([]);
-const canFlip = ref(true);
 
+// 初始化
 function initializeCards() {
-    cards.value = shuffleArray(images.map((image, index) => ({
+    cards.value = shuffleArray([...images, ...images].map((image, index) => ({
         id: index,
         key: image.id,
         image: image.image,
         flipped: false,
-        matched: false
+        matched: false,
     })));
 }
 
+// 随机打乱
 function shuffleArray(array) {
     const newArray = [...array];
     for (let i = newArray.length - 1; i > 0; i--) {
@@ -57,14 +58,15 @@ function shuffleArray(array) {
     return newArray;
 }
 
+// 翻转卡片
 function flipCard(index) {
-    // 如果卡片已匹配、已翻转或正在处理中，则不允许翻转
-    if (flippedCards.value.length === 2 || cards.value[index].matched || cards.value[index].flipped) {
+    // 如果已经翻了两张牌或该牌已匹配，禁止翻牌
+    if (flippedCards.value.length === 2 || cards.value[index].flipped) {
         return;
     }
 
     cards.value[index].flipped = true;
-    flippedCards.value.push({ index, value: cards.value[index].value });
+    flippedCards.value.push({ index, value: cards.value[index].key });
 
     // 当翻了两张牌时检查是否匹配
     if (flippedCards.value.length === 2) {
@@ -74,8 +76,8 @@ function flipCard(index) {
     }
 }
 
+// 检查是否匹配
 function checkForMatch() {
-    canFlip.value = false;
 
     const [first, second] = flippedCards.value;
 
@@ -86,7 +88,6 @@ function checkForMatch() {
 
         setTimeout(() => {
             flippedCards.value = [];
-            canFlip.value = true;
 
             // 检查游戏是否结束
             if (cards.value.every(card => card.matched)) {
@@ -100,8 +101,7 @@ function checkForMatch() {
             cards.value[second.index].flipped = false;
 
             flippedCards.value = [];
-            canFlip.value = true;
-        }, 1000);
+        }, 500);
     }
 }
 
@@ -213,27 +213,22 @@ onMounted(() => {
     border-radius: 5px;
 }
 
-/* .card.matched .card-face.front {
-    background-color: #d4edda;
-    border-color: #c3e6cb;
-} */
-
 @keyframes matchSuccess {
     0% {
-        transform: scale(1);
+        transform: scale(1) rotateY(180deg);
+
     }
 
     50% {
-        transform: scale(1.1);
+        transform: scale(1.1) rotateY(180deg);
     }
 
     100% {
-        transform: scale(1);
+        transform: scale(1) rotateY(180deg);
     }
 }
 
 .card.matched .card-inner.flipped {
-
     animation: matchSuccess 0.5s ease-in-out;
 }
 
