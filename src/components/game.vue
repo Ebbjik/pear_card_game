@@ -1,19 +1,19 @@
 <template>
     <div class="game-container">
-        <h1>欢迎来到记忆翻牌游戏</h1>
         <div class="stats">
-            <p>已匹配: {{ matchedPairs }} / 8</p>
+            <!-- <p>已匹配: {{ matchedPairs }} / 8</p> -->
             <button @click="restartGame" class="restart-btn">重新开始</button>
         </div>
         <div class="card-grid">
             <div v-for="(card, index) in cards" :key="index" class="card"
-                :class="{ 'matched': card.matched, 'disabled': !canFlip && !card.flipped }" @click="flipCard(index)">
+                :class="{ 'matched': card.matched, 'disabled': card.matched }" @click="flipCard(index)">
                 <div class="card-inner" :class="{ 'flipped': card.flipped }">
                     <div class="card-face front">
-                        {{ card.value }}
+                        <img :src="card.image" alt="Card Face" class="card-back-img" />
                     </div>
                     <div class="card-face back">
-                        <img :src="liuhanli" alt="Card Back" class="card-back-img" />
+                        <!-- <img :src="card.image" alt="Card Back" class="card-back-img" /> -->
+                        <span>这是牌背</span>
                     </div>
                 </div>
             </div>
@@ -21,24 +21,31 @@
     </div>
 </template>
 
+
 <script setup>
-import { onMounted, ref, watch } from 'vue';
-import liuhanli from '@pic/流汗梨.webp';
+import { onMounted, ref } from 'vue';
+
+const imageImports = import.meta.glob('@pic/*.webp', { eager: true });
+const images = Object.entries(imageImports).map(([key, mod]) => {
+    const imageName = key.split('/').pop().split('.')[0]; // 提取图片名称，去掉路径和扩展名
+    return {
+        id: imageName, // 使用图片名称作为 key
+        image: mod.default // 图片资源
+    };
+});
 
 const cards = ref([]);
 const flippedCards = ref([]);
 const canFlip = ref(true);
 
 function initializeCards() {
-    const values = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-    const duplicatedValues = [...values, ...values];
-    const shuffledCards = shuffleArray(duplicatedValues);
-
-    cards.value = shuffledCards.map(value => ({
-        value,
+    cards.value = shuffleArray(images.map((image, index) => ({
+        id: index,
+        key: image.id,
+        image: image.image,
         flipped: false,
-        matched: false,
-    }));
+        matched: false
+    })));
 }
 
 function shuffleArray(array) {
@@ -52,7 +59,7 @@ function shuffleArray(array) {
 
 function flipCard(index) {
     // 如果卡片已匹配、已翻转或正在处理中，则不允许翻转
-    if (!canFlip.value || cards.value[index].matched || cards.value[index].flipped) {
+    if (flippedCards.value.length === 2 || cards.value[index].matched || cards.value[index].flipped) {
         return;
     }
 
@@ -61,7 +68,9 @@ function flipCard(index) {
 
     // 当翻了两张牌时检查是否匹配
     if (flippedCards.value.length === 2) {
-        checkForMatch();
+        setTimeout(() => {
+            checkForMatch();
+        }, 500);
     }
 }
 
@@ -170,6 +179,7 @@ onMounted(() => {
     transform: rotateY(180deg);
 }
 
+
 .card-face {
     position: absolute;
     width: 100%;
@@ -194,6 +204,7 @@ onMounted(() => {
 .card-face.back {
     background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
     border: 2px solid #333;
+    transform: rotateY(0deg)
 }
 
 .card-back-img {
@@ -202,10 +213,10 @@ onMounted(() => {
     border-radius: 5px;
 }
 
-.card.matched .card-face.front {
+/* .card.matched .card-face.front {
     background-color: #d4edda;
     border-color: #c3e6cb;
-}
+} */
 
 @keyframes matchSuccess {
     0% {
@@ -222,11 +233,12 @@ onMounted(() => {
 }
 
 .card.matched .card-inner.flipped {
+
     animation: matchSuccess 0.5s ease-in-out;
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
+/* @media (max-width: 768px) {
     .card-grid {
         grid-template-columns: repeat(3, 120px);
         gap: 10px;
@@ -251,5 +263,5 @@ onMounted(() => {
     .card-face.front {
         font-size: 28px;
     }
-}
+} */
 </style>
